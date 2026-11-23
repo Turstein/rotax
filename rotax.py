@@ -6932,6 +6932,10 @@ def process_sample(
             filter_by_coverage(sample_dir, args.min_cov, log_path)
 
         if not blast_rotavirus(sample_dir, args.blast_db, log_path):
+            blast_input = sample_dir / "contigs500_COV.fasta"
+            if blast_input.exists() and not parse_fasta(blast_input):
+                # Include samples with no qualifying contigs in the final report.
+                write_empty_genotype_report(sample_dir)
             log(f"{sample_dir.name}: rotavirus BLAST failed or produced no usable input", log_path)
             return False
 
