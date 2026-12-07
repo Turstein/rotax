@@ -142,8 +142,8 @@ ROTAX_UPDATE_NOTE = (
     "full constellation; ResultCategory is renamed Art and the coinfection "
     "comment column is removed; all 11 RotaTeq "
     "segment identities require a closest reported reference match. "
-    "Combined genotyping report uses G3 equine-like=y for the selected G3 "
-    "Equine-like hit and omits the redundant G_P_Genotype column; "
+    "Combined genotyping report uses G3 equine-like=detected for the selected G3 "
+    "Equine-like hit, otherwise notdetected, and omits the redundant G_P_Genotype column; "
     "BBNorm uses one interleaved input stream; BWA mismatch penalty 2 avoids "
     "compensating indels; deletion-spanning reads count toward depth; IUPAC "
     "requires minor AD >= 5 and minor AD fraction >= 20 percent, otherwise the "
@@ -7021,11 +7021,11 @@ def equine_g3_flag(sample_dir: Path) -> str:
     BLAST sseqid ends at whitespace, so a reference header beginning
     'G3|Equine-like ' is normally represented as exactly 'G3|Equine-like'.
     Accept the full prefix too for evaluated reports retaining full headers.
-    Missing/rejected G3 hits and non-equine selected hits remain blank.
+    Missing/rejected G3 hits and non-equine selected hits return 'notdetected'.
     """
     candidate = read_selected_candidate_rows(sample_dir).get("G3", {})
     subject = str(candidate.get("sseqid", ""))
-    return "y" if subject == "G3|Equine-like" or subject.startswith("G3|Equine-like ") else ""
+    return "detected" if subject == "G3|Equine-like" or subject.startswith("G3|Equine-like ") else "notdetected"
 
 
 def combine_sample_reports(parent_dir: Path, log_path: Path) -> Path | None:

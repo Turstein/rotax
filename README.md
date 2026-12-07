@@ -136,7 +136,7 @@ Folder Name,LabwareGenotype,Genotype,Extra Information,Rotarix VP7,Rotarix VP4,R
 - `Rotarix VP7`, `Rotarix VP4`: mean percent identity of accepted G1/P8 hits containing `RIX4414`.
 - Eleven `RotaTeq` columns: highest qualifying percent identity for each segment; blank when no qualifying closest RotaTeq match exists. See the matching rules below.
 - `Art`: retains the previous rule based on the original primary constellation: `RVA` when both primary G and P are resolved numeric genotypes, otherwise `UTILSTREKV`. A mixture with tied primary calls can therefore remain `UTILSTREKV`.
-- `G3 equine-like`: `y` when the selected G3 hit is equine-like; otherwise blank.
+- `G3 equine-like`: `detected` when the selected G3 hit is equine-like; otherwise `notdetected`.
 
 The per-sample report has the same first 17 columns. Empty samples use the same
 schema, with blank genotype/vaccine fields and `Extra Information=None`.
