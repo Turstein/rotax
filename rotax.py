@@ -12,7 +12,7 @@ Version:
     New in v34: Equine is renamed G3 equine-like; G_P_Genotype is removed.
     New in v33: LabwareGenotype holds the display call; Genotype holds the
     constellation; ResultCategory is renamed Art; no coinfection comment column.
-    New in v32: Koinfeksjon(...) display with a preserved genotype constellation;
+    New in v32: Koinfeksjon display with a preserved genotype constellation;
     closest-reference RotaTeq percent identities for all 11 segments.
     Update note: Each sample mapping folder contains its own GenBank
     mapping-consensus FASTA with terminal Ns removed, complete and partial
@@ -138,7 +138,7 @@ from pathlib import Path
 
 ROTAX_VERSION = "2026-11-11-v34-report-columns"
 ROTAX_UPDATE_NOTE = (
-    "Coinfections use Koinfeksjon(...) in LabwareGenotype; Genotype retains the "
+    "Coinfections use Koinfeksjon followed by a space and the genotype in LabwareGenotype; Genotype retains the "
     "full constellation; ResultCategory is renamed Art and the coinfection "
     "comment column is removed; all 11 RotaTeq "
     "segment identities require a closest reported reference match. "
@@ -1428,7 +1428,7 @@ def coinfection_display(constellation: str, extra_information: str) -> tuple[str
     mixed_genes = [gene for gene in GENE_ORDER if len(calls[gene]) > 1]
     if not mixed_genes:
         return g_p, g_p
-    return f"Koinfeksjon({g_p})", g_p
+    return f"Koinfeksjon {g_p}", g_p
 
 
 def rotateq_closest_identities(
