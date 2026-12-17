@@ -8,7 +8,9 @@ Standalone single-file version of the RotaX rotavirus genotyping pipeline.
 It contains the complete pipeline and does not import rotax5 or rotax6.
 
 Version:
-    RotaX script update: 2026-11-11-v34-report-columns
+    RotaX script update: 2026-12-17-v35
+    New in v35: All run subfolders are included in the combined report, whose
+    filename contains the run folder name, script version, and date/time.
     New in v34: Equine is renamed G3 equine-like; G_P_Genotype is removed.
     New in v33: LabwareGenotype holds the display call; Genotype holds the
     constellation; ResultCategory is renamed Art; no coinfection comment column.
@@ -75,7 +77,7 @@ FASTA-only genotyping:
 
 Main outputs:
     Parent folder:
-        rotax_all_samples_genotyping_report.csv
+        <run-folder>_<script-version>_<YYYY-MM-DD_HH-MM-SS-microseconds>.csv
         rotax_full_length_low_identity_x_report.csv
         rotax_mapping_summary.csv
         rotax_mapping_consensus_features.csv
@@ -133,11 +135,15 @@ import sys
 import tempfile
 import time
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 
-ROTAX_VERSION = "2026-11-11-v34-report-columns"
+ROTAX_VERSION = "2026-12-17-v35"
 ROTAX_UPDATE_NOTE = (
+    "Combined genotyping reports include every immediate run subfolder, including "
+    "samples without a per-sample report; filenames contain the run folder name, "
+    "script version, and date/time to preserve earlier reports. "
     "Coinfections use Koinfeksjon followed by a space and the genotype in LabwareGenotype; Genotype retains the "
     "full constellation; ResultCategory is renamed Art and the coinfection "
     "comment column is removed; all 11 RotaTeq "
@@ -7029,19 +7035,39 @@ def equine_g3_flag(sample_dir: Path) -> str:
 
 
 def combine_sample_reports(parent_dir: Path, log_path: Path) -> Path | None:
-    output_file = parent_dir / "rotax_all_samples_genotyping_report.csv"
-    report_files = sorted(parent_dir.glob("*/rotax_sample_genotyping_report.csv"))
-    if not report_files:
-        log("No sample rotax_sample_genotyping_report.csv files found; no final report created", log_path)
+    """Include every immediate run subfolder, even without genotyping output."""
+    folders = sorted(path for path in parent_dir.iterdir() if path.is_dir())
+    if not folders:
+        log("No sample folders found; no final report created", log_path)
         return None
 
-    with output_file.open("w", encoding="utf-8", newline="") as out:
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")
+    output_file = parent_dir / f"{parent_dir.resolve().name}_{ROTAX_VERSION}_{timestamp}.csv"
+    # Exclusive creation also protects earlier reports in case of a timestamp collision.
+    with output_file.open("x", encoding="utf-8", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=ALL_GENOTYPING_FIELDS)
         writer.writeheader()
-        for report in report_files:
-            with report.open("r", encoding="utf-8", errors="replace", newline="") as handle:
-                for source in csv.DictReader(handle):
+        for sample_dir in folders:
+            report = sample_dir / "rotax_sample_genotyping_report.csv"
+            sources = []
+            if report.is_file():
+                with report.open("r", encoding="utf-8", errors="replace", newline="") as handle:
+                    sources = list(csv.DictReader(handle))
+            if not sources:
+                # Match the existing empty-sample format without claiming a genotype.
+                row = {field: "" for field in ALL_GENOTYPING_FIELDS}
+                row.update({
+                    "Folder Name": sample_dir.name,
+                    "Extra Information": "None",
+                    "Art": infer_result_category(""),
+                    "G3 equine-like": "notdetected",
+                })
+                writer.writerow(row)
+                log(f"{sample_dir.name}: no genotyping report rows; included an empty result in the final report", log_path)
+            else:
+                for source in sources:
                     row = {field: source.get(field, "") for field in SAMPLE_GENOTYPING_FIELDS}
+                    row["Folder Name"] = source.get("Folder Name") or sample_dir.name
                     constellation = source.get("Genotype Constellation", source.get("Genotype", ""))
                     display, _ = coinfection_display(constellation, source.get("Extra Information", ""))
                     row["Genotype"] = constellation
@@ -7714,6 +7740,7 @@ def main() -> int:
 
     if not folders:
         log("No sample folders selected for processing", log_path)
+        combine_sample_reports(parent_dir, log_path)
         return 1
 
     processed = 0

@@ -2,8 +2,8 @@
 
 ## Latest version
 
-- **Version:** `2026-11-11-v34-report-columns` 
-- **Updated:** 2026-11-11
+- **Version:** `2026-12-17-v35`
+- **Updated:** 2026-12-17
 
 
 Verify the installed version:
@@ -119,10 +119,20 @@ Useful options:
 The final report is written to the directory where the pipeline is run:
 
 ```text
-rotax_all_samples_genotyping_report.csv
+<run-folder>_2026-12-17-v35_<YYYY-MM-DD_HH-MM-SS-microseconds>.csv
 ```
 
-This is the main all-samples report, with one row per sample. Its 19 columns,
+The run folder name is the name of the current working directory, without its
+full path. Each report has a date/time suffix, including microseconds, and is
+created without overwriting earlier reports.
+
+This is the main all-samples report, including every immediate subfolder of the
+run directory. Folders with missing or empty per-sample reports are included
+with blank genotype/vaccine fields, `Extra Information=None`, `Art=UTILSTREKV`,
+and `G3 equine-like=notdetected`, matching the existing empty-result format.
+These rows do not distinguish negative samples from samples without completed
+genotyping; consult the pipeline log for processing failures. A combined report
+is also generated when all sample folders are skipped. Its 19 columns,
 in order, are:
 
 ```text
@@ -200,7 +210,7 @@ Counts of accepted full and partial contigs for each genotype, separated by high
 rotax_sample_genotyping_report.csv
 ```
 
-Final per-sample genotype report, including the coinfection display, preserved constellation, and all 11 RotaTeq fields. These files are combined into `rotax_all_samples_genotyping_report.csv`.
+Final per-sample genotype report, including the coinfection display, preserved constellation, and all 11 RotaTeq fields. These files are combined into the run-named, versioned, timestamped report described above.
 
 ```text
 rotavirus_selected_contigs.fasta
@@ -328,7 +338,7 @@ graph TD;
     BLAST["BLAST against local rotavirus database"];
     Evaluate["Apply segment-specific length and identity cutoffs"];
     Select["Select genotype calls and representative contigs/ORFs"];
-    Report["rotax_all_samples_genotyping_report.csv"];
+    Report["Run name + script version + date/time.csv"];
 
     Trimmomatic --> Clumpify_Spades;
     Trimmomatic --> BBNorm_Spades1;
